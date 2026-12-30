@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="assets/battle-icon.jpg" alt="Battle — Aegis Prism Logo" width="48" height="48" align="absmiddle" />&nbsp;&nbsp;Battle
+  <img src="assets/battle-icon.png" alt="Battle — Aegis Prism Logo" width="40" height="40" align="absmiddle" />&nbsp;&nbsp;Battle
 </h1>
 
 **Battle** is an AI-native, memory-safe systems programming language that unites the two defining ideas of late-2026 agent-first language design:
