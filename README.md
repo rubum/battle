@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/battle-icon.jpg" alt="Battle — Aegis Prism Logo" width="140" />
+</p>
+
 # Battle
 
 **Battle** is an AI-native, memory-safe systems programming language that unites the two defining ideas of late-2026 agent-first language design:
