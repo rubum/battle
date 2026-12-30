@@ -1,0 +1,33 @@
+module circuit_breaker;
+
+enum BreakerState {
+    Closed,
+    Open,
+    HalfOpen,
+}
+
+enum BreakerEvent {
+    Fail,
+    Ok,
+    Timeout,
+}
+
+#[verified]
+fn transition(state: BreakerState, event: BreakerEvent) -> BreakerState {
+    match (state, event) {
+        (Closed, Fail)     => Open,
+        (Open, Timeout)    => HalfOpen,
+        (HalfOpen, Ok)     => Closed,
+        (HalfOpen, Fail)   => Open,
+        (s, _)             => s,
+    }
+}
+
+// Exhaustive bounded model check explored by Tier 1 (`battle verify`).
+verify "circuit breaker never jumps directly from Open to Closed" {
+    state s: BreakerState = Closed;
+    step (event in [Fail, Ok, Timeout]) {
+        s = transition(s, event);
+    }
+    invariant !(prev(s) == Open && s == Closed);
+}

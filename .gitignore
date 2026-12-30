@@ -1,0 +1,16 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Battle compiler caches & generated artifacts
+/.battle/
+**/*.bcert.tmp
+**/*.smt2
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~

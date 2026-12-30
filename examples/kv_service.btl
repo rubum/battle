@@ -1,0 +1,54 @@
+module kv_service;
+
+effect Fs {
+    fn read(path: Str) -> &[u8] fails IoError;
+    fn write(path: Str, data: &[u8]) -> () fails IoError;
+}
+
+effect Clock {
+    fn now_ms() -> u64;
+}
+
+struct Header {
+    magic: u32,
+    timestamp_ms: u64,
+}
+
+// Pure kernel called by the effectful shell.
+#[verified]
+fn has_valid_magic(bytes: &[u8]) -> bool
+    requires bytes.len() >= 4
+{
+    bytes[0] == 0xB4 && bytes[1] == 0x77 && bytes[2] == 0x1E && bytes[3] == 0x00
+}
+
+// Effectful service shell — explicit capability and failure boundaries.
+fn load_header(path: Str) -> Header
+    needs Fs, Clock
+    fails IoError, TooShort, BadMagic
+{
+    let data = Fs::read(path)?;
+    if data.len() < 4 {
+        fail TooShort;
+    }
+    if !has_valid_magic(&data) {
+        fail BadMagic;
+    }
+    Header {
+        magic: 0xB477_1E00,
+        timestamp_ms: Clock::now_ms(),
+    }
+}
+
+test "load_header rejects short payloads using deterministic fakes" {
+    provide Fs = MemFs::with("hdr.bin", [0xB4, 0x77]);
+    provide Clock = FixedClock::at(1700000000);
+    assert_fails load_header("hdr.bin") == TooShort;
+}
+
+test "load_header accepts valid header" {
+    provide Fs = MemFs::with("hdr.bin", [0xB4, 0x77, 0x1E, 0x00]);
+    provide Clock = FixedClock::at(1700000000);
+    let hdr = load_header("hdr.bin")?;
+    assert hdr.timestamp_ms == 1700000000;
+}

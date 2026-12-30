@@ -1,0 +1,35 @@
+module buffer;
+
+// Pure, formally verified slice helper — zero `needs` effects allowed.
+#[verified]
+fn safe_slice(buf: &[u8], start: usize, len: usize) -> &[u8]
+    requires start <= buf.len() && len <= buf.len() - start
+    ensures  result.len() == len
+{
+    &buf[start..start + len]
+}
+
+// Loop invariant + well-founded termination measure (`decreases`).
+#[verified]
+fn sum_prefix(xs: &[u64], n: usize) -> u64
+    requires n <= xs.len()
+    ensures  n == 0 => result == 0
+{
+    let mut i: usize = 0;
+    let mut acc: u64 = 0;
+    while i < n
+        invariant i <= n
+        decreases n - i
+    {
+        acc = acc.saturating_add(xs[i]);
+        i = i + 1;
+    }
+    acc
+}
+
+test "safe_slice returns exact window" {
+    let data = [10, 20, 30, 40, 50];
+    let win = safe_slice(&data, 1, 3);
+    assert win.len() == 3;
+    assert win[0] == 20;
+}
