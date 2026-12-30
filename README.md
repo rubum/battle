@@ -1,12 +1,11 @@
-<h1 align="center">
-  <img src="assets/battle-icon.png" alt="Battle — Aegis Prism Logo" width="30" height="30" align="absmiddle" />&nbsp;Battle
-</h1>
+<h1><img src="assets/battle-icon.png" alt="Battle" width="30" height="30" align="absmiddle" />&nbsp;Battle</h1>
 
 **Battle** is an AI-native, memory-safe systems programming language that unites the two defining ideas of late-2026 agent-first language design:
 
 - **End-to-end formal verification** from [Anthropic's Rattle](https://github.com/anthropics/rattle) (`requires`/`ensures` contracts, formally specified MIR, machine-checked proof obligations, and a path to verified native machine code).
 - **Sub-second agent feedback loops & pragmatic ergonomics** from [Anomaly/OpenCode's Blood](https://github.com/anomalyco/blood) (lifetime-free ownership inference, explicit `needs`/`fails`/`provide` effect boundaries, structured concurrency, property-based shrinking, finite model checking, and incremental checking).
 
+> [!NOTE]
 > **Status:** Early Design / Pre-Phase 0 (`spec-v0.1`). Not yet ready for production use.
 
 ---
