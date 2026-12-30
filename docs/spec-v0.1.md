@@ -59,7 +59,9 @@ FailStmt    := "fail" Expr ";"
 - User-defined: `struct`, `enum`
 
 ### Arithmetic Semantics
-In `#[verified]` functions, standard `+`, `-`, `*` operators emit **overflow-free proof obligations** (checked arithmetic). Explicit `saturating_add`, `wrapping_add`, etc. declare intentional non-trapping semantics that the prover models precisely.
+Standard `+`, `-`, `*` operators are **checked / overflow-free by default in both debug and release** (no silent release wraparound):
+- Inside `#[verified]` functions, they generate compile-time overflow-free proof obligations (Tier 2).
+- Outside `#[verified]`, overflow traps deterministically unless the caller opts into explicit `saturating_add`, `wrapping_add`, etc., which the prover models precisely.
 
 ---
 
@@ -73,19 +75,23 @@ Battle eliminates explicit lifetime parameters (`'a`) while retaining compile-ti
 3. **Caller-Side Pinning:** When `let v = f(&owner, ...);` is evaluated, `owner` is **pinned** (cannot be moved or mutably borrowed) for the entire liveness range of `v`.
 4. **No Escaping Locals:** Returning a view derived from a function-local binding is rejected at Tier 0 (`E_OWN_ESCAPE`).
 5. **No Conflicting Aliasing:** An active `&mut T` prevents any simultaneous `&T` or `&mut T` to the same root (`E_OWN_ALIAS_CONFLICT`).
+6. **No Views Inside Aggregates (v0.1):** `struct` and `enum` fields must hold owned values, handles, or integer indices—not `&T`, `&mut T`, or `&[T]` views (`E_OWN_VIEW_IN_STRUCT`). This avoids lifetime parameters on type declarations and eliminates structural aliasing during formal verification.
 
 ---
 
 ## 5. Effect & Failure System (`needs`, `fails`, `provide`)
 
 - **Capabilities (`needs`):** Functions must declare every external capability they require (e.g., `Fs`, `Net`, `Clock`, `Env`, `Rand`, `Log`, or user-defined `effect`). Effects propagate transitively upward: a caller of `f` where `f` declares `needs Fs` must either declare `needs Fs` or handle it with `provide Fs = ...`.
+- **Closure Effect Polymorphism:** Local closures and iterator adapters infer and propagate effect/failure rows implicitly so higher-order helpers like `map` require no generic effect annotations. Explicit rows are required only at `pub` and `#[verified]` boundaries.
 - **Typed Failures (`fails`):** Functions list their exact failure variants (`fails IoError, TooShort`). Propagating via `?` merges the callee's error set into the caller's `fails` clause. Calling `fail Variant;` exits early with that variant.
 - **Scoped Handlers (`provide`):** Inside any block (typically `main` or `test`), `provide Cap = Impl;` binds the capability statically for the lexical scope. In release builds, handlers are monomorphized for zero virtual-dispatch overhead.
-- **Purity Constraint:** A function annotated with `#[verified]` may **not** carry a `needs` clause and may **not** call any function with a non-empty `needs` row (`E_EFFECT_IN_VERIFIED`).
+- **Purity Constraint:** A function annotated with `#[verified]` may **not** carry a `needs` clause, may **not** call any function with a non-empty `needs` row, and may **not** pass effectful closures (`E_EFFECT_IN_VERIFIED`).
 
 ---
 
 ## 6. Formal Contracts & Verification Constructs
+
+Battle v0.1 uses **SMT-friendly refinement contracts** over simple monomorphic/parametric types rather than full dependent types, keeping type checking `<200ms` incremental and agent retries minimal. Length-indexed aliases (e.g., `Slice<T, n>`) are deferred as optional syntax sugar.
 
 - **`requires P`:** Precondition that **callers** must satisfy (Tier 2 proof obligation) and the callee may assume.
 - **`ensures Q`:** Postcondition that the **callee** must guarantee on every normal return path. The identifier `result` refers to the return value.
